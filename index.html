@@ -46,6 +46,9 @@ header{background:#111;color:#fff;padding:18px 20px 14px;display:flex;justify-co
 .mrow{display:grid;grid-template-columns:64px minmax(0,1fr) 84px;gap:10px;align-items:center;margin-top:10px;font-size:14px}
 .mrow b{text-align:right;font-variant-numeric:tabular-nums}.mrow small{font-weight:400}
 .mbar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.mbar i{display:block;height:100%}
+.trt{margin-top:12px}.tri{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.tri:first-of-type{border-top:0}
+.trc{flex:none;font-size:12px;font-weight:700;border:1.5px solid var(--line);border-radius:99px;padding:1px 8px;margin-top:2px}.trc.warn{background:var(--ink);color:var(--sh);border-color:var(--ink)}
+.trw{font-size:13px;font-weight:700;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1.5px solid var(--line);border-radius:99px;padding:0 12px;min-height:36px;font-size:14px}
 .photo{min-height:44px;padding:0 16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .phimg{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin:12px 0 4px}
@@ -399,6 +402,13 @@ const members=[
   {id:'m2',name:'이서연',goal:'다이어트 · 체지방 -5kg',pt:()=>4,ptTotal:10,end:ymd(addDays(today,40))},
   {id:'m3',name:'박준호',goal:'허리 재활 · 코어 강화',pt:()=>12,ptTotal:30,end:ymd(addDays(today,200))}
 ];
+let traits=store.get('traits',null)||{
+  m1:[{c:'부상·통증',t:'왼쪽 발목이 안 좋음. 점프, 런지할 때 조심',d:ymd(addDays(today,-40))},{c:'성향',t:'칭찬하면 더 열심히 함. 고중량 욕심이 많아서 자세 무너지는지 꼭 보기',d:ymd(addDays(today,-30))}],
+  m2:[{c:'생활',t:'교대 근무라 주마다 수업 시간이 바뀜',d:ymd(addDays(today,-20))}],
+  m3:[{c:'부상·통증',t:'허리 디스크 이력(L4-5). 데드리프트는 가벼운 무게로만',d:ymd(addDays(today,-60))}]};
+const saveTr=()=>store.set('traits',traits);
+const TRC=['부상·통증','체형','성향','생활','기타'];
+const trList=mid=>(traits[mid]||[]);
 let others=store.get('others',null);
 if(!others){others={
   m2:{notes:[{d:ymd(addDays(today,-3)),tr:myTr,title:'전신 서킷',items:[R('스쿼트',30,15,3),R('랫풀다운',25,15,3),R('런닝머신(분)',0,20,1)],comment:'심박 잘 유지했어요. 식단 일지도 꾸준히 써주세요.',home:'하루 8천 보 걷기'}],plans:[],logs:[R('레그 프레스',60,15,3),R('런닝머신(분)',0,30,1)].map(x=>({...x,d:ymd(addDays(today,-1))}))},
@@ -551,6 +561,9 @@ tmem(){
     return `<button class="btn sm ghost" data-back style="margin-bottom:12px">‹ 회원 목록</button>
     <div class="card row" style="justify-content:flex-start;gap:12px"><div class="av" style="background:#333">${esc(m.name[0])}</div><div style="flex:1"><b style="font-size:18px">${esc(m.name)}</b><div class="mut">${esc(m.goal)}</div></div></div>
     <div class="stats"><div class="card"><b>${m.pt()}회</b><span>PT 잔여</span></div><div class="card"><b>${m.ptTotal}회</b><span>계약</span></div><div class="card"><b>${dayDiff(T,m.end)}일</b><span>회원권</span></div></div>
+    <div class="card trt"><div class="row"><b>회원 특이사항</b><span class="mut" style="font-size:12px">🔒 트레이너만 보여요</span></div>
+    ${trList(S.mid).length?trList(S.mid).map((x,i)=>`<div class="tri"><span class="trc${x.c==='부상·통증'?' warn':''}">${esc(x.c)}</span><div style="flex:1">${esc(x.t)}<div class="mut" style="font-size:12px">${esc(fmtD(x.d))}</div></div><button class="x" data-tre="${i}" aria-label="고치기">✎</button></div>`).join(''):'<p class="mut" style="margin:6px 0">아직 적은 특이사항이 없어요.</p>'}
+    <button class="btn sm ghost" data-tre="new" style="margin-top:8px">+ 특이사항 적기</button></div>
     <div class="row" style="gap:8px;margin:12px 0"><button class="btn" style="flex:1" data-tw="note">PT 일지 쓰기</button><button class="btn ghost" style="flex:1" data-tw="plan">비는 날 루틴 짜주기</button></div>
     ${S.mid==='m1'?(()=>{const rp=pics.map((x,i)=>({x,i})).filter(o=>dayDiff(o.x.d,T)<=2).reverse();return `<h2>식단 일기 (최근 3일)</h2>${rp.length?`<div class="card">${rp.map(o=>`<div class="mut" style="font-size:13px">${esc(fmtD(o.x.d))}</div>`+picCard(o.x,o.i,true)).join('')}</div>`:'<p class="mut">올라온 식단 사진이 없어요.</p>'}<h2>오늘 탄단지</h2>${macroCard(dayMacros(T),true)}`})():''}
     <h2>회원이 혼자 한 운동</h2>
@@ -559,7 +572,7 @@ tmem(){
     <h2>지난 PT 일지</h2>${[...D.notes].sort((a,b)=>b.d.localeCompare(a.d)).map(n=>noteCard(n,true)).join('')||'<p class="mut">아직 쓴 일지가 없어요.</p>'}`;
   }
   return `<h2>담당 회원 ${members.length}명</h2><div class="card list">${members.map(m=>{const D=dataOf(m.id),last=[...D.notes].sort((a,b)=>b.d.localeCompare(a.d))[0];
-    return `<div class="item"><div class="av" style="background:#333">${esc(m.name[0])}</div><div><b>${esc(m.name)}</b><div class="mut">${esc(m.goal)}</div><div class="mut">PT ${m.pt()}/${m.ptTotal}회 남음${last?` · 마지막 일지 ${esc(fmtD(last.d))}`:''}</div></div><button class="btn sm ghost" data-mem="${m.id}">보기</button></div>`}).join('')}</div>`;
+    return `<div class="item"><div class="av" style="background:#333">${esc(m.name[0])}</div><div><b>${esc(m.name)}</b><div class="mut">${esc(m.goal)}</div><div class="mut">PT ${m.pt()}/${m.ptTotal}회 남음${last?` · 마지막 일지 ${esc(fmtD(last.d))}`:''}</div>${(()=>{const w=trList(m.id).find(x=>x.c==='부상·통증');return w?`<div class="trw">⚠ ${esc(w.t)}</div>`:''})()}</div><button class="btn sm ghost" data-mem="${m.id}">보기</button></div>`}).join('')}</div>`;
 },
 home(){
   const up=[...myB().map(b=>({t:'PT · '+trName(myTr)+' 트레이너',d:b.d,time:b.time,memo:b.memo})),...gxBook.map(b=>{const g=gx.find(x=>x.id===b.id);return{t:'GX · '+g.name,d:b.d,time:g.time}})].filter(b=>b.d>=T).sort((a,b)=>(a.d+a.time).localeCompare(b.d+b.time)).slice(0,2);
@@ -736,6 +749,14 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
   if(d.tab){if(d.tab==='tmem')S.mid=null;return go(d.tab)}
   if(d.role){S.role=d.role;return render()}
+  if(d.tre!==undefined){S.tre=d.tre;const x=d.tre==='new'?{c:'부상·통증',t:''}:trList(S.mid)[+d.tre];S.trc=x.c;
+    return sheet(`<b style="font-size:18px">${esc(mName(S.mid))} 회원 · 특이사항</b><p class="mut" style="margin:4px 0 12px">회원에게는 보이지 않아요.</p>
+    <div class="chips" id="trcs">${TRC.map(c=>`<button class="chip" aria-pressed="${c===x.c}" data-trc="${c}">${c}</button>`).join('')}</div>
+    <textarea id="trT" rows="3" style="width:100%;margin-top:12px" placeholder="예: 왼쪽 발목이 안 좋음. 런지할 때 조심">${esc(x.t)}</textarea>
+    <div class="row" style="gap:8px;margin-top:12px">${d.tre!=='new'?'<button class="btn ghost" id="trDel" style="flex:1">지우기</button>':''}<button class="btn" id="trSave" style="flex:2">저장</button></div>`)}
+  if(d.trc){S.trc=d.trc;document.querySelectorAll('#trcs .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.trc===d.trc));return}
+  if(b.id==='trSave'){const t=$('#trT').value.trim();if(!t)return toast('내용을 적어주세요');const L=traits[S.mid]=trList(S.mid);const x={c:S.trc,t,d:T};if(S.tre==='new')L.push(x);else L[+S.tre]=x;saveTr();closeSheet();toast('특이사항을 저장했어요');return render()}
+  if(b.id==='trDel'){trList(S.mid).splice(+S.tre,1);saveTr();closeSheet();toast('지웠어요');return render()}
   if(b.id==='logout'){session=null;store.set('session',null);S.mid=null;history.replaceState(null,'','#');return render()}
   if(d.back!==undefined){S.mid=null;return render()}
   if(d.mem&&!d.tw){S.mid=d.mem;return go('tmem')}
