@@ -1,0 +1,7 @@
+{
+  "appId": "kr.grovgym.member",
+  "appName": "GRO.V GYM",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "always" }
+}
