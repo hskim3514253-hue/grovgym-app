@@ -49,6 +49,10 @@ header{background:#111;color:#fff;padding:18px 20px 14px;display:flex;justify-co
 .trt{margin-top:12px}.tri{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.tri:first-of-type{border-top:0}
 .trc{flex:none;font-size:12px;font-weight:700;border:1.5px solid var(--line);border-radius:99px;padding:1px 8px;margin-top:2px}.trc.warn{background:var(--ink);color:var(--sh);border-color:var(--ink)}
 .trw{font-size:13px;font-weight:700;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nphs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.nphs:empty{display:none}.nphi{position:relative;aspect-ratio:1}.nphi img{width:100%;height:100%;object-fit:cover;border-radius:10px}.nphi .x{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border-radius:99px;width:28px;height:28px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.pgb{padding:0;border:0;background:none;aspect-ratio:1;width:100%;min-height:0;display:block}.pgb img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.pthumb{position:relative;margin:10px 0;height:140px}.pthumb img{width:100%;height:100%;object-fit:cover;border-radius:12px}.pthumb span{position:absolute;right:8px;bottom:8px;background:#000b;color:#fff;font-weight:700;border-radius:99px;padding:2px 10px;font-size:13px}
+.zoom{position:fixed;inset:0;background:#000e;z-index:99;display:grid;place-items:center;padding:16px}.zoom img{max-width:100%;max-height:100%;border-radius:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1.5px solid var(--line);border-radius:99px;padding:0 12px;min-height:36px;font-size:14px}
 .photo{min-height:44px;padding:0 16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .phimg{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin:12px 0 4px}
@@ -447,7 +451,7 @@ const trName=id=>(trainers.find(t=>t.id===id)||{name:'트레이너'}).name;
 const noteCard=(n,full)=>`<div class="card note">
   <div class="row"><div class="row" style="justify-content:flex-start"><div class="av" style="background:${(trainers.find(t=>t.id===n.tr)||{}).c||'#333'}">${esc(trName(n.tr)[0])}</div><div><b>${esc(n.title)}</b><div class="mut">${esc(fmtD(n.d))} · ${esc(trName(n.tr))} 트레이너</div></div></div><span class="pill">PT</span></div>
   ${full?`${n.items.length?tbl(n.items):''}
-  <p class="cm">${esc(n.comment)}</p>${n.home?`<p class="hw"><b>숙제</b> ${esc(n.home)}</p>`:''}`:`<p class="cm clamp">${esc(n.comment)}</p><button class="btn sm ghost" data-open="${notes.indexOf(n)}">일지 전체 보기</button>`}
+  ${phGrid(n.photos)}<p class="cm">${esc(n.comment)}</p>${n.home?`<p class="hw"><b>숙제</b> ${esc(n.home)}</p>`:''}`:`${n.photos&&n.photos.length?`<div class="pthumb"><img src="${n.photos[0]}" alt="수업 사진">${n.photos.length>1?`<span>+${n.photos.length-1}</span>`:''}</div>`:''}<p class="cm clamp">${esc(n.comment)}</p><button class="btn sm ghost" data-open="${notes.indexOf(n)}">일지 전체 보기</button>`}
 </div>`;
 const planCard=p=>`<div class="card plan"><div class="row"><div><b>${esc(p.title)}</b><div class="mut">${esc(fmtD(p.d))} · ${p.by==='trainer'?esc(trName(p.tr))+' 트레이너가 짜준 루틴':'자동 추천 루틴'}</div></div><span class="pill ${p.by==='trainer'?'':'ok'}">${p.by==='trainer'?'트레이너':'추천'}</span></div>
   ${p.memo?`<p class="hw"><b>메모</b> ${esc(p.memo)}</p>`:''}${tbl(p.items)}
@@ -727,9 +731,12 @@ window.addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(sess
 function fprev(){const el=$('#fprev');if(!el)return;const f=food($('#fq').value.trim()),q=+$('#fqty').value||0;
   el.innerHTML=f?`<b>${esc(f.n)} ${q} × ${esc(f.u)} = 약 ${r1(f.g*q)}g</b><div class="mut">${r1(f.k*q)}kcal · 탄 ${r1(f.c*q)}g · 단 ${r1(f.p*q)}g · 지 ${r1(f.f*q)}g</div>`:'<span class="mut">음식을 고르면 그램과 탄단지가 계산돼요.</span>'}
 function shrink(file,max,q){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/jpeg',q))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
-let ph=null;
+let ph=null,nPh=[];
+const drawNph=()=>{const g=$('#nphs');if(g)g.innerHTML=nPh.map((u,i)=>`<div class="nphi"><img src="${u}" alt="올릴 사진 ${i+1}"><button class="x" data-nphx="${i}" aria-label="사진 빼기">✕</button></div>`).join('')};
+const phGrid=ps=>ps&&ps.length?`<div class="pgrid">${ps.map((u,i)=>`<button class="pgb" data-zoom="${i}" data-src="${u}"><img src="${u}" alt="수업 사진 ${i+1}"></button>`).join('')}</div>`:'';
 const nowMeal=()=>{const h=new Date().getHours();return h<10?'아침':h<15?'점심':h<20?'저녁':'간식'};
 document.addEventListener('change',async e=>{
+  if(e.target.classList.contains('nph')){const fs=[...e.target.files].slice(0,6-nPh.length);if(e.target.files.length>fs.length)toast('사진은 6장까지 올릴 수 있어요');for(const f of fs){try{nPh.push(await shrink(f,1000,.72))}catch(_){toast('사진을 읽지 못했어요')}}e.target.value='';return drawNph()}
   if(!e.target.classList.contains('ph'))return;
   const file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
   let url;try{url=await shrink(file,480,.65)}catch(err){return toast('사진을 열 수 없어요')}
@@ -814,18 +821,21 @@ document.addEventListener('click',async e=>{
     store.set('logs2',logs);toast(`${todo.length}가지 운동을 저장했어요`);return render()}
   if(d.del){logs.splice(+d.del,1);store.set('logs2',logs);return render()}
   if(d.open){const n=notes[+d.open];return sheet(noteCard(n,true).replace('class="card note"','class="note"')+'<button class="btn full" data-close>닫기</button>')}
-  if(d.tw){const isNote=d.tw==='note';return sheet(`<b style="font-size:18px">${esc(mName(S.mid||'m1'))} 회원 · ${isNote?'PT 일지 쓰기':'비는 날 루틴 짜주기'}</b>
+  if(d.tw){const isNote=d.tw==='note';nPh=[];return sheet(`<b style="font-size:18px">${esc(mName(S.mid||'m1'))} 회원 · ${isNote?'PT 일지 쓰기':'비는 날 루틴 짜주기'}</b>
     <p class="mut">${isNote?'수업이 끝나고 쓰면 회원 앱에 바로 떠요.':'다음 PT까지 회원이 혼자 운동하는 날의 루틴을 정해주면, 그날 회원 앱에 이 루틴이 먼저 떠요.'}</p>
     <div class="fm"><label>${isNote?'수업 날짜':'운동할 날짜'}<input type="date" id="nD" value="${isNote?T:ymd(addDays(today,1))}" ${isNote?`max="${T}"`:`min="${ymd(addDays(today,1))}"`}></label>
     <label>제목<input id="nT" placeholder="${isNote?'예: 등 · 이두 집중':'예: 하체 · 개인 운동'}"></label></div>
     <b>운동</b><div id="rows">${rowHTML()}${rowHTML()}</div><button class="btn sm ghost" id="addRow" style="margin-top:6px">+ 운동 추가</button>
-    <div class="fm">${isNote?`<label>트레이너 코멘트<textarea id="nC" rows="3" placeholder="오늘 자세와 컨디션, 다음 목표"></textarea></label><label>숙제 (선택)<input id="nH" placeholder="개인 운동 날 할 것"></label>`:`<label>메모 (선택)<input id="nH" placeholder="주의할 점"></label>`}</div>
+    <div class="fm">${isNote?`<label>트레이너 코멘트<textarea id="nC" rows="3" placeholder="오늘 자세와 컨디션, 다음 목표"></textarea></label><label>숙제 (선택)<input id="nH" placeholder="개인 운동 날 할 것"></label></div>
+    <b>사진 (선택, 최대 6장)</b><div class="nphs" id="nphs"></div><label class="btn sm ghost photo" style="margin-top:6px">+ 사진 추가<input type="file" accept="image/*" multiple class="nph" hidden></label><div class="fm">`:`<label>메모 (선택)<input id="nH" placeholder="주의할 점"></label>`}</div>
     <button class="btn full" data-save="${d.tw}">${esc(mName(S.mid||'m1'))} 회원에게 보내기</button><button class="btn full ghost" data-close>닫기</button>`)}
+  if(d.nphx!==undefined){nPh.splice(+d.nphx,1);return drawNph()}
+  if(d.zoom!==undefined){const ov=document.createElement('div');ov.className='zoom';ov.innerHTML=`<img src="${d.src}" alt="크게 보기">`;ov.onclick=()=>ov.remove();document.body.appendChild(ov);return}
   if(b.id==='addRow'){$('#rows').insertAdjacentHTML('beforeend',rowHTML());return}
   if(d.save){const items=[...document.querySelectorAll('#rows .form')].map(r=>({ex:r.querySelector('select').value,kg:+r.querySelectorAll('input')[0].value||0,reps:+r.querySelectorAll('input')[1].value||0,sets:+r.querySelectorAll('input')[2].value||0})).filter(x=>x.reps>0&&x.sets>0);
     const dd=$('#nD').value,title=$('#nT').value.trim();
     const D=dataOf(S.mid||'m1');
-    if(d.save==='note'){const n={d:dd||T,tr:myTr,title:title||'PT 수업',items,comment:$('#nC').value.trim(),home:$('#nH').value.trim()};if(!items.length&&!n.comment)return toast('운동이나 코멘트를 적어주세요');D.notes.push(n);toast(`${mName(S.mid||'m1')} 회원에게 PT 일지를 보냈어요`)}
+    if(d.save==='note'){const n={d:dd||T,tr:myTr,title:title||'PT 수업',items,comment:$('#nC').value.trim(),home:$('#nH').value.trim(),photos:nPh.slice()};if(!items.length&&!n.comment&&!n.photos.length)return toast('운동이나 코멘트를 적어주세요');D.notes.push(n);toast(`${mName(S.mid||'m1')} 회원에게 PT 일지를 보냈어요`)}
     else{if(!items.length)return toast('운동을 하나 이상 적어주세요');if(!dd||dd<=T)return toast('내일 이후 날짜를 골라주세요');const ix=D.plans.findIndex(p=>p.d===dd);if(ix>=0)D.plans.splice(ix,1);D.plans.push({d:dd,by:'trainer',tr:myTr,title:title||'개인 운동',items,memo:$('#nH').value.trim()});toast(`${fmtD(dd)} 루틴을 보냈어요`)}
     store.set('ptnotes2',notes);store.set('plans',plans);store.set('others',others);closeSheet();return render()}
   if(b.id==='addReco'){const r=recommend();if(r&&!r.plan){plans.push({d:r.tD,by:'ai',title:`${r.g} 추천 루틴`,items:r.items.map(({ex,kg,reps,sets})=>({ex,kg,reps,sets}))});store.set('plans',plans);toast(`${fmtD(r.tD)} 일정에 넣었어요`)}return render()}
