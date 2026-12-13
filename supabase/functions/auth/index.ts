@@ -28,6 +28,40 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: 'bad_request' }, 400); }
+  // 회원 탈퇴: 로그인한 회원이 비밀번호를 다시 넣으면 계정, 기록, 사진을 모두 지운다.
+  // 트레이너·관리자 계정은 다른 회원 기록과 묶여 있어서 앱에서 못 지우고 카운터에서 처리한다.
+  if (body.action === 'delete') {
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const { data: who } = token ? await admin.auth.getUser(token) : { data: { user: null } };
+    if (!who?.user) return json({ error: 'auth', message: '다시 로그인한 뒤 해주세요.' }, 401);
+    const { data: prof } = await admin.from('profiles').select('id, role').eq('user_id', who.user.id).maybeSingle();
+    if (!prof) return json({ error: 'auth', message: '계정을 찾지 못했어요.' }, 404);
+    if (prof.role !== 'member') return json({ error: 'role', message: '트레이너·관리자 계정은 카운터에 탈퇴를 요청해 주세요.' }, 403);
+    const { data: acc } = await admin.from('accounts').select('phone, login_email').eq('profile_id', prof.id).maybeSingle();
+    if (!acc) return json({ error: 'server' }, 500);
+    const pw = String(body.password ?? '');
+    if (!pw || pw.length > 72) return json({ error: 'invalid', message: '비밀번호가 맞지 않아요.' });
+    const { data: chk, error: ce } = await admin.rpc('svc_login', { p_phone: acc.phone, p_password: pw });
+    if (ce) return json({ error: 'server' }, 500);
+    if (chk.error === 'locked') return json({ error: 'locked', message: `비밀번호를 5번 틀려서 잠겼어요. ${Math.ceil(chk.seconds / 60)}분 뒤에 다시 해주세요.` });
+    if (chk.error) return json({ error: 'invalid', message: `비밀번호가 맞지 않아요. (${chk.left}번 더 틀리면 15분 잠김)` });
+    // 사진 먼저 지우고(실패하면 중단해서 다시 시도 가능), 그다음 기록(연쇄 삭제)과 로그인 계정.
+    for (;;) {
+      const { data: files, error: le } = await admin.storage.from('photos').list(prof.id, { limit: 100 });
+      if (le) return json({ error: 'server', message: '사진을 지우지 못했어요. 잠시 뒤 다시 해주세요.' }, 500);
+      if (!files?.length) break;
+      const { error: re } = await admin.storage.from('photos').remove(files.map((f) => `${prof.id}/${f.name}`));
+      if (re) return json({ error: 'server', message: '사진을 지우지 못했어요. 잠시 뒤 다시 해주세요.' }, 500);
+    }
+    const { error: pe } = await admin.from('profiles').delete().eq('id', prof.id);
+    if (pe) return json({ error: 'server', message: '탈퇴 처리를 하지 못했어요.' }, 500);
+    await admin.from('login_guard').delete().eq('phone', acc.phone);
+    if (acc.login_email) await admin.from('auth_allow').delete().eq('email', acc.login_email);
+    const { error: ue } = await admin.auth.admin.deleteUser(who.user.id);
+    if (ue) return json({ error: 'server', message: '기록은 지웠지만 로그인 계정 정리에 실패했어요. 카운터에 알려 주세요.' }, 500);
+    return json({ ok: true });
+  }
+
   const phone = phoneOf(body.phone);
   if (!/^01\d{8,9}$/.test(phone)) return json({ error: 'invalid', message: '휴대폰 번호를 확인해 주세요.' });
 

@@ -1,0 +1,19 @@
+{
+  "name": "grovgym-mobile",
+  "private": true,
+  "description": "GRO.V GYM 회원 앱 - 스토어용 포장(Capacitor). 화면 코드는 저장소 루트의 index.html 하나를 그대로 씀.",
+  "scripts": {
+    "build": "node copy-web.js",
+    "sync": "npm run build && npx cap sync",
+    "android": "npm run sync && npx cap open android",
+    "ios": "npm run sync && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}

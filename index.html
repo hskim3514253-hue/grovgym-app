@@ -80,6 +80,7 @@ header{background:#111;color:#fff;padding:18px 20px 14px;display:flex;justify-co
 .sbm h3{margin:16px 0 6px;font-size:15px;color:var(--g2)}.sbm .it{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #0001}
 .sbm .it small{display:block;color:#666;font-size:12px}.sbm .pr{text-align:right;white-space:nowrap}.sbm .pr s{color:#999;font-size:12px;display:block}.sbm .pr b{color:var(--tom)}
 .sbp{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#e7f0e3}.sbp.none{display:grid;place-items:center;color:#3d8a4c99}.sbp.none svg{width:30px;height:30px}.sbp.s{width:44px;height:44px;border-radius:10px}.sbp.s svg{width:22px;height:22px}.sbm .it .nm{flex:1;min-width:0}
+.lnk{background:none;border:0;padding:0;font:inherit;color:#888;text-decoration:underline;cursor:pointer}
 .sbm .pk{white-space:nowrap;display:inline-block;font-size:11px;background:var(--g);color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 .sb-live{height:8px;background:repeating-linear-gradient(90deg,var(--lime) 0 14px,var(--g) 14px 28px);background-size:56px 8px;animation:sbmove 1.2s linear infinite}
 @keyframes sbmove{to{background-position:56px 0}}
@@ -671,6 +672,7 @@ login(){
     </form>
     <button class="btn full ghost" data-auth="act">처음이세요? 가입 코드로 시작하기</button>
     <p class="mut" style="text-align:center">회원·트레이너 계정은 헬스장 카운터에서 만들어 드려요.<br>비밀번호를 잊으면 카운터에서 새 가입 코드를 받으세요.</p>
+    <p style="text-align:center;font-size:13px"><a href="privacy.html" target="_blank" rel="noopener" class="mut">개인정보처리방침</a></p>
   </div>`;
 },
 consent(){
@@ -680,7 +682,7 @@ consent(){
     <div class="card"><label class="ck"><input type="checkbox" id="c1"> <b>[필수] 개인정보 수집·이용 동의</b></label>
       <ul class="mut" style="font-size:14px;padding-left:18px;margin:8px 0 0">
       <li>항목: 이름, 휴대폰 번호, 회원권·PT 정보</li><li>목적: 회원 확인, 회원권·PT 관리</li>
-      <li>보관: 회원 탈퇴 또는 회원권 종료 후 1년까지 (법령상 보관 의무가 있으면 그 기간)</li></ul></div>
+      <li>보관: 회원권 종료 후 1년까지. 앱에서 탈퇴하면 바로 삭제 (법령상 보관 의무가 있으면 그 기간)</li></ul></div>
     <div class="card"><label class="ck"><input type="checkbox" id="c2"> <b>[필수] 민감정보(건강정보) 수집·이용 동의</b></label>
       <ul class="mut" style="font-size:14px;padding-left:18px;margin:8px 0 0">
       <li>항목: 운동 기록, 식단·식단 사진, 인바디, PT 일지·수업 사진, 트레이너가 적는 부상·통증·체형 메모</li>
@@ -860,6 +862,7 @@ me(){
   <div class="card list"><div class="item"><div><b>운영 시간</b><div class="mut">평일 06:00~24:00 · 주말 09:00~20:00</div></div></div>
   <div class="item"><div><b>문의</b><div class="mut">카운터 02-000-0000</div></div></div></div>
   <button class="btn full ghost" id="logout" style="margin-top:8px">로그아웃</button>
+  <div class="row" style="justify-content:center;gap:16px;margin-top:14px;font-size:13px"><a href="privacy.html" target="_blank" rel="noopener" class="mut">개인정보처리방침</a><button class="lnk" id="wdOpen">회원 탈퇴</button></div>
   <p class="demo">운동복 대여, 연장 결제, 친구 초대, 제휴 혜택, 공지사항은 아직 시연 화면이에요.</p>`;
 }};
 
@@ -936,6 +939,13 @@ document.addEventListener('click',async e=>{
     return act(b,async()=>{ok(S.tre==='new'?await sb.from('traits').insert(row):await sb.from('traits').update(row).eq('id',trList(S.mid)[+S.tre].id));await L.traits();closeSheet();toast('특이사항을 저장했어요');render()})}
   if(b.id==='trDel'){const x=trList(S.mid)[+S.tre];return act(b,async()=>{ok(await sb.from('traits').delete().eq('id',x.id));await L.traits();closeSheet();toast('지웠어요');render()})}
   if(b.id==='logout')return logout();
+  if(b.id==='wdOpen')return sheet(`<b style="font-size:18px">회원 탈퇴</b><p style="margin:8px 0 4px">탈퇴하면 아래 내용이 바로, 되돌릴 수 없게 지워져요.</p>
+    <ul class="mut" style="margin:0 0 12px;padding-left:18px;font-size:14px"><li>앱 계정(로그인)</li><li>운동·식단 기록, 인바디, PT 일지와 사진</li><li>트레이너가 적은 특이사항</li></ul>
+    <p class="mut" style="font-size:13px;margin:0 0 12px">헬스장 회원권 자체는 해지되지 않아요. 회원권 환불·해지는 카운터에 문의해 주세요.</p>
+    <input id="wdPw" type="password" autocomplete="current-password" placeholder="비밀번호 다시 입력" style="width:100%">
+    <button class="btn full" id="wdGo" style="margin-top:12px;background:#b3261e">탈퇴하고 모두 지우기</button><button class="btn full ghost" data-close>취소</button>`);
+  if(b.id==='wdGo'){const pw=$('#wdPw').value;if(!pw)return toast('비밀번호를 넣어주세요');
+    return act(b,async()=>{await fn('auth',{action:'delete',password:pw});await logout();toast('탈퇴했어요. 그동안 이용해 주셔서 고마워요')})}
   if(d.auth){S.auth=d.auth==='act'?'act':null;return render()}
   if(b.id==='consentOk'){if(!$('#c1').checked||!$('#c2').checked)return toast('두 가지 모두 동의해야 시작할 수 있어요');return act(b,async()=>{ok(await sb.from('consents').upsert([{profile_id:me.id,kind:'privacy',version:CONSENT_V},{profile_id:me.id,kind:'health',version:CONSENT_V}],{onConflict:'profile_id,kind,version',ignoreDuplicates:true}));consentOK=true;go(navNow()[0].id);toast('동의했어요. 시작해 볼까요?')})}
   if(d.back!==undefined){S.mid=null;return render()}
@@ -1083,6 +1093,6 @@ document.addEventListener('click',async e=>{
 boot();
 }
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window&&!window.Capacitor){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
 </body>
 </html>
