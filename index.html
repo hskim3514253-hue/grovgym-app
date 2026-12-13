@@ -254,7 +254,7 @@ input,select{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(
       <li>제휴 프로틴·닭가슴살·편의점 할인 쿠폰</li>
       <li>홀딩 신청, 회원권 연장, 알림 설정</li>
     </ul>
-    <p class="note">기록은 서버에 저장되고 본인과 담당 트레이너만 볼 수 있어요. 계정은 카운터(관리자)가 등록하고 6자리 가입 코드로 비밀번호를 만들어요. 제휴 브랜드·할인 코드·공지는 아직 예시입니다.</p>
+    <p class="note">기록은 서버에 저장되고 본인과 담당 트레이너만 볼 수 있어요. 계정은 담당 트레이너가 등록하고 6자리 가입 코드로 비밀번호를 만들어요. 제휴 브랜드·할인 코드·공지는 아직 예시입니다.</p>
   </section>
 
   <div class="phone" id="phone">
@@ -495,7 +495,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.data
 // ---- 서버(Supabase) ----
 const SB_URL='https://bisxkcjenzigkywsxuwy.supabase.co',SB_KEY='sb_publishable_JoLAEz7K764rOJD7l7Gj9g_LBybglWa';
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'grovgym-auth'}});
-const CONSENT_V='2026-12';
+const CONSENT_V='2026-12b';
 let booting=true;
 const urls={};
 const purl=p=>urls[p]||'';
@@ -525,12 +525,12 @@ async function signAll(){const ps=[...new Set([...notes.flatMap(n=>n.photos),...
   for(let i=0;i<ps.length;i+=100){const {data}=await sb.storage.from('photos').createSignedUrls(ps.slice(i,i+100),3600);(data||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl})}}
 setInterval(()=>{if(session){for(const k in urls)delete urls[k];signAll().then(()=>{if(!$('#sheet').classList.contains('show'))render()})}},50*60*1000);
 async function reloadMembers(){const ps=await fetchAll('profiles');
-  if(session.role==='trainer'){members=ps.filter(p=>p.role==='member').map(p=>({id:p.id,name:p.name,goal:p.goal||'',pt:()=>p.pt_left??0,ptTotal:p.pt_total??0,end:p.end_date}))}
+  if(session.role==='trainer'){members=ps.filter(p=>p.role==='member').map(p=>({id:p.id,raw:p,name:p.name,goal:p.goal||'',pt:()=>p.pt_left??0,ptTotal:p.pt_total??0,end:p.end_date}))}
   return ps}
 async function loadAll(){
   const {data:{user}}=await sb.auth.getUser();if(!user){session=null;return false}
   const mp=ok(await sb.from('profiles').select('*').eq('user_id',user.id).maybeSingle());
-  if(!mp||!mp.active){await sb.auth.signOut();session=null;toast('사용할 수 없는 계정이에요. 카운터에 문의해 주세요');return false}
+  if(!mp||!mp.active){await sb.auth.signOut();session=null;toast('사용할 수 없는 계정이에요. 담당 트레이너에게 문의해 주세요');return false}
   me=mp;session={role:mp.role};
   if(mp.role==='admin'){
     people=(await fetchAll('profiles')).filter(p=>p.role!=='admin');
@@ -547,7 +547,7 @@ async function loadAll(){
   myTr=mp.trainer_id;trainers=t?[{id:t.id,name:t.name,tag:t.tag,c:'#111'}]:[];
   member={name:mp.name,plan:mp.plan||'',start:toDate(mp.start_date),end:toDate(mp.end_date),pt:{left:mp.pt_left??0,total:mp.pt_total??0}};
   members=[{id:mp.id,name:mp.name,goal:mp.goal||'',pt:()=>member.pt.left,ptTotal:member.pt.total,end:mp.end_date}];
-  const cs=await fetchAll('consents');consentOK=['privacy','health'].every(k=>cs.some(c=>c.kind===k));
+  const cs=await fetchAll('consents');consentOK=['privacy','health'].every(k=>cs.some(c=>c.kind===k&&c.version===CONSENT_V));
   await Promise.all([L.logs(),L.notes(),L.plans(),L.bookings(),L.diet(),L.pics(),L.gx(),L.inbody(),L.holds()]);
   await signAll();return true}
 async function enter(){const okk=await loadAll();S.mid=null;if(!okk)return render();tab=navNow().some(n=>n.id===tab)?tab:navNow()[0].id;go(navNow().some(n=>n.id===location.hash.slice(1))?location.hash.slice(1):navNow()[0].id)}
@@ -653,7 +653,7 @@ login(){
   if(S.auth==='act')return `<div class="login">
     <div class="side-logo"><i class="lg-i"></i><b class="lg-t">GRO.V GYM</b></div>
     <h2 style="margin-top:8px">처음 오셨어요?</h2>
-    <p class="mut" style="margin:0 0 8px">카운터에서 받은 6자리 가입 코드로 비밀번호를 만들어요. 비밀번호를 잊었을 때도 카운터에서 새 코드를 받으면 돼요.</p>
+    <p class="mut" style="margin:0 0 8px">담당 트레이너에게 받은 6자리 가입 코드로 비밀번호를 만들어요. 비밀번호를 잊었을 때도 트레이너에게 새 코드를 받으면 돼요.</p>
     <form id="actForm" class="fm">
       <label>휴대폰 번호<input id="aph" inputmode="tel" autocomplete="username" placeholder="010-0000-0000"></label>
       <label>가입 코드 (6자리)<input id="acode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label>
@@ -671,14 +671,14 @@ login(){
       <button class="btn full" type="submit">로그인</button>
     </form>
     <button class="btn full ghost" data-auth="act">처음이세요? 가입 코드로 시작하기</button>
-    <p class="mut" style="text-align:center">회원·트레이너 계정은 헬스장 카운터에서 만들어 드려요.<br>비밀번호를 잊으면 카운터에서 새 가입 코드를 받으세요.</p>
+    <p class="mut" style="text-align:center">회원 계정은 담당 트레이너가 만들어 드려요.<br>비밀번호를 잊으면 트레이너에게 새 가입 코드를 받으세요.</p>
     <p style="text-align:center;font-size:13px"><a href="privacy.html" target="_blank" rel="noopener" class="mut">개인정보처리방침</a></p>
   </div>`;
 },
 consent(){
   return `<div class="login" style="text-align:left">
     <h2>개인정보 동의</h2>
-    <p class="mut" style="margin-top:0">앱을 쓰려면 아래 두 가지 동의가 필요해요.</p>
+    <p class="mut" style="margin-top:0">앱을 쓰려면 아래 두 가지 동의가 필요해요. 이 앱은 <b>오더담</b>이 운영하고, 기록은 본인과 담당 트레이너만 봐요.</p>
     <div class="card"><label class="ck"><input type="checkbox" id="c1"> <b>[필수] 개인정보 수집·이용 동의</b></label>
       <ul class="mut" style="font-size:14px;padding-left:18px;margin:8px 0 0">
       <li>항목: 이름, 휴대폰 번호, 회원권·PT 정보</li><li>목적: 회원 확인, 회원권·PT 관리</li>
@@ -688,6 +688,7 @@ consent(){
       <li>항목: 운동 기록, 식단·식단 사진, 인바디, PT 일지·수업 사진, 트레이너가 적는 부상·통증·체형 메모</li>
       <li>목적: PT 수업과 운동·식단 지도</li><li>볼 수 있는 사람: 본인과 담당 트레이너 (부상·체형 메모는 담당 트레이너만)</li>
       <li>보관: 위와 같음</li>
+      <li>저장 위치: Supabase 서버(싱가포르). 국외로 전송·보관되는 것에도 동의하는 거예요.</li>
       <li>동의하지 않을 수 있어요. 이 경우 앱의 기록 기능은 쓸 수 없고, 수업은 그대로 받을 수 있어요.</li></ul></div>
     <button class="btn full" id="consentOk">동의하고 시작하기</button>
     <button class="btn full ghost" id="logout">동의하지 않고 로그아웃</button>
@@ -725,6 +726,7 @@ tmem(){
     const fp=D.plans.filter(p=>p.d>T&&p.by==='trainer').sort((a,b)=>a.d.localeCompare(b.d));
     return `<button class="btn sm ghost" data-back style="margin-bottom:12px">‹ 회원 목록</button>
     <div class="card row" style="justify-content:flex-start;gap:12px"><div class="av" style="background:#333">${esc(m.name[0])}</div><div style="flex:1"><b style="font-size:18px">${esc(m.name)}</b><div class="mut">${esc(m.goal)}</div></div></div>
+    <div class="row" style="gap:8px;margin:10px 0 0"><button class="btn sm ghost" style="flex:1" data-tedit>회원권·PT 수정</button><button class="btn sm ghost" style="flex:1" data-trst>새 가입 코드</button></div>
     <div class="stats"><div class="card"><b>${m.pt()}회</b><span>PT 잔여</span></div><div class="card"><b>${m.ptTotal}회</b><span>계약</span></div><div class="card"><b>${m.end?dayDiff(T,m.end)+'일':'-'}</b><span>회원권</span></div></div>
     <div class="card trt"><div class="row"><b>회원 특이사항</b><span class="mut" style="font-size:12px">🔒 트레이너만 보여요</span></div>${consentOf[S.mid]?'':'<p class="mut" style="font-size:13px;margin:6px 0">회원이 앱에서 건강정보 동의를 해야 적을 수 있어요.</p>'}
     ${trList(S.mid).length?trList(S.mid).map((x,i)=>`<div class="tri"><span class="trc${x.c==='부상·통증'?' warn':''}">${esc(x.c)}</span><div style="flex:1">${esc(x.t)}<div class="mut" style="font-size:12px">${esc(fmtD(x.d))}</div></div><button class="x" data-tre="${i}" aria-label="고치기">✎</button></div>`).join(''):'<p class="mut" style="margin:6px 0">아직 적은 특이사항이 없어요.</p>'}
@@ -737,7 +739,7 @@ tmem(){
     ${fp.length?`<h2>보낸 루틴</h2>${fp.map(p=>`<div class="card plan"><b>${esc(p.title)}</b><div class="mut">${esc(fmtD(p.d))}</div>${tbl(p.items)}</div>`).join('')}`:''}
     <h2>지난 PT 일지</h2>${[...D.notes].sort((a,b)=>b.d.localeCompare(a.d)).map(n=>noteCard(n,true)).join('')||'<p class="mut">아직 쓴 일지가 없어요.</p>'}`;
   }
-  return `<h2>담당 회원 ${members.length}명</h2><div class="card list">${members.map(m=>{const D=dataOf(m.id),last=[...D.notes].sort((a,b)=>b.d.localeCompare(a.d))[0];
+  return `<div class="row"><h2>담당 회원 ${members.length}명</h2><button class="btn sm" data-treg>+ 회원 등록</button></div>${members.length?'':'<p class="mut">"+ 회원 등록"으로 담당 회원을 넣으면 6자리 가입 코드가 나와요. 회원에게 보내 주세요.</p>'}<div class="card list">${members.map(m=>{const D=dataOf(m.id),last=[...D.notes].sort((a,b)=>b.d.localeCompare(a.d))[0];
     return `<div class="item"><div class="av" style="background:#333">${esc(m.name[0])}</div><div><b>${esc(m.name)}</b><div class="mut">${esc(m.goal)}</div><div class="mut">PT ${m.pt()}/${m.ptTotal}회 남음${last?` · 마지막 일지 ${esc(fmtD(last.d))}`:''}</div>${(()=>{const w=trList(m.id).find(x=>x.c==='부상·통증');return w?`<div class="trw">⚠ ${esc(w.t)}</div>`:''})()}</div><button class="btn sm ghost" data-mem="${m.id}">보기</button></div>`}).join('')}</div>`;
 },
 home(){
@@ -749,7 +751,7 @@ home(){
     <small>${esc(member.plan)} 회원권</small>
     <div class="row" style="align-items:flex-end"><strong>${member.end?daysLeft+'일 남음':'기간 미등록'}</strong><span class="pt">PT ${member.pt.left}/${member.pt.total}회 남음</span></div>
     <div class="bar"><i style="width:${Math.max(0,Math.min(100,(1-daysLeft/daysTotal)*100))}%"></i></div>
-    <div class="timer">${member.end?`${member.start?fmtD(ymd(member.start))+' 시작 · ':''}${member.end.getFullYear()}년 ${fmtD(ymd(member.end))} 만료`:'카운터에서 회원권 기간을 넣어드려요'}</div>
+    <div class="timer">${member.end?`${member.start?fmtD(ymd(member.start))+' 시작 · ':''}${member.end.getFullYear()}년 ${fmtD(ymd(member.end))} 만료`:'담당 트레이너가 회원권 기간을 넣어드려요'}</div>
   </div>
   ${recoCard()}
   ${last?`<h2>최근 PT 일지</h2>${noteCard(last,false)}`:''}
@@ -767,7 +769,7 @@ book(){
   const selD=S.selD;
   let body='';
   if(S.sub==='pt'){
-    const t0=trainers.find(t=>t.id===myTr)||{name:'미배정',tag:'카운터에 문의해 주세요',c:'#333'},bl=myB();
+    const t0=trainers.find(t=>t.id===myTr)||{name:'미배정',tag:'담당 트레이너가 정해지면 보여요',c:'#333'},bl=myB();
     body=`<h2>담당 트레이너</h2>
     <div class="card row" style="justify-content:flex-start;gap:12px"><div class="av" style="background:${t0.c}">${esc(t0.name[0])}</div><div><b>${esc(t0.name)} 트레이너</b><div class="mut">${esc(t0.tag||'')} · PT ${member.pt.left}/${member.pt.total}회 남음</div></div></div>
     <h2>예약된 PT</h2>
@@ -860,7 +862,7 @@ me(){
   <div class="card">${sw('push','앱 푸시 알림','공지·이벤트')}${sw('pt','PT·수업 알림','예약 1시간 전')}${sw('note','PT 일지 알림','트레이너가 일지를 올리면')}${sw('expire','회원권 만료 알림','만료 30일, 7일 전')}${sw('deal','제휴 할인 소식','새 쿠폰이 열리면')}</div>
   <h2>헬스장 정보</h2>
   <div class="card list"><div class="item"><div><b>운영 시간</b><div class="mut">평일 06:00~24:00 · 주말 09:00~20:00</div></div></div>
-  <div class="item"><div><b>문의</b><div class="mut">카운터 02-000-0000</div></div></div></div>
+  <div class="item"><div><b>문의</b><div class="mut">담당 트레이너에게 문의해 주세요</div></div></div></div>
   <button class="btn full ghost" id="logout" style="margin-top:8px">로그아웃</button>
   <div class="row" style="justify-content:center;gap:16px;margin-top:14px;font-size:13px"><a href="privacy.html" target="_blank" rel="noopener" class="mut">개인정보처리방침</a><button class="lnk" id="wdOpen">회원 탈퇴</button></div>
   <p class="demo">운동복 대여, 연장 결제, 친구 초대, 제휴 혜택, 공지사항은 아직 시연 화면이에요.</p>`;
@@ -941,7 +943,7 @@ document.addEventListener('click',async e=>{
   if(b.id==='logout')return logout();
   if(b.id==='wdOpen')return sheet(`<b style="font-size:18px">회원 탈퇴</b><p style="margin:8px 0 4px">탈퇴하면 아래 내용이 바로, 되돌릴 수 없게 지워져요.</p>
     <ul class="mut" style="margin:0 0 12px;padding-left:18px;font-size:14px"><li>앱 계정(로그인)</li><li>운동·식단 기록, 인바디, PT 일지와 사진</li><li>트레이너가 적은 특이사항</li></ul>
-    <p class="mut" style="font-size:13px;margin:0 0 12px">헬스장 회원권 자체는 해지되지 않아요. 회원권 환불·해지는 카운터에 문의해 주세요.</p>
+    <p class="mut" style="font-size:13px;margin:0 0 12px">헬스장 회원권 자체는 해지되지 않아요. 회원권 환불·해지는 헬스장에 문의해 주세요.</p>
     <input id="wdPw" type="password" autocomplete="current-password" placeholder="비밀번호 다시 입력" style="width:100%">
     <button class="btn full" id="wdGo" style="margin-top:12px;background:#b3261e">탈퇴하고 모두 지우기</button><button class="btn full ghost" data-close>취소</button>`);
   if(b.id==='wdGo'){const pw=$('#wdPw').value;if(!pw)return toast('비밀번호를 넣어주세요');
@@ -1040,15 +1042,30 @@ document.addEventListener('click',async e=>{
     <button class="btn full" data-sb style="margin-top:8px">쿠폰 보여주기</button><button class="btn full ghost" data-close>닫기</button>`)}
   if(d.sb!==undefined){const valid=member.end&&member.end>=today;
     return sheet(`<div class="sb-tk"><div class="sb-top"><div><div class="sbw sm">SALAD<i></i>BOB</div><small style="margin-top:4px">GRO.V GYM × 샐러드밥 광주하남점</small><b>회원 할인 쿠폰</b></div></div><div class="sb-live"></div>
-    <div class="sb-who">${valid?`<div class="nm">${esc(member.name)} 회원님</div><div class="off">10% 할인</div><div class="clk" id="sbClk"></div><div class="mut" style="font-size:13px;color:#5b6b5d">회원권 ${esc(fmtD(ymd(member.end)))}까지 유효</div>`:`<div class="nm">쿠폰을 쓸 수 없어요</div><p>회원권이 만료됐거나 기간이 등록되지 않았어요. 카운터에 문의해 주세요.</p>`}</div>
+    <div class="sb-who">${valid?`<div class="nm">${esc(member.name)} 회원님</div><div class="off">10% 할인</div><div class="clk" id="sbClk"></div><div class="mut" style="font-size:13px;color:#5b6b5d">회원권 ${esc(fmtD(ymd(member.end)))}까지 유효</div>`:`<div class="nm">쿠폰을 쓸 수 없어요</div><p>회원권이 만료됐거나 기간이 등록되지 않았어요. 담당 트레이너에게 문의해 주세요.</p>`}</div>
     <div class="sb-x">직원 확인: 시계 초가 움직이고 줄무늬가 흐르면 실시간 화면이에요. 캡처한 사진은 받지 말아 주세요.</div></div>
     <button class="btn full" data-close style="margin-top:12px">닫기</button>`)}
   if(d.bar){return sheet(`<b style="font-size:18px">그린마트24 그로브점 회원 쿠폰</b><p class="mut">단백질 음료·바 2+1 · ${fmtD(ymd(addDays(today,6)))}까지</p><div class="barcode"></div><p style="text-align:center;letter-spacing:4px;font-weight:700;margin:6px 0">8 801234 20418 7</p><button class="btn full" data-close>닫기</button>`)}
   if(d.sw){settings[d.sw]=!settings[d.sw];store.set('settings',settings);return render()}
   if(d.act==='hold'){if(hold)return act(b,async()=>{ok(await sb.from('holds').delete().eq('id',hold.rid));await L.holds();toast('홀딩 신청을 취소했어요');render()});
     return sheet(`<b style="font-size:18px">홀딩 신청</b><p class="mut">홀딩 기간만큼 만료일이 뒤로 밀려요.</p><div class="fm"><label>시작일<input type="date" id="hFrom" value="${ymd(addDays(today,1))}" min="${ymd(addDays(today,1))}"></label><label>기간<select id="hDays">${[7,14,21,30].map(x=>`<option value="${x}">${x}일</option>`).join('')}</select></label></div><button class="btn full" id="hOk">신청하기</button><button class="btn full ghost" data-close>닫기</button>`)}
-  if(b.id==='hOk')return act(b,async()=>{const from=$('#hFrom').value,days=+$('#hDays').value;if(!from)throw new Error('시작일을 골라주세요');ok(await sb.from('holds').insert({member_id:me.id,from_date:from,days}));await L.holds();closeSheet();toast('홀딩 신청 완료. 카운터 승인 후 적용돼요.');render()});
+  if(b.id==='hOk')return act(b,async()=>{const from=$('#hFrom').value,days=+$('#hDays').value;if(!from)throw new Error('시작일을 골라주세요');ok(await sb.from('holds').insert({member_id:me.id,from_date:from,days}));await L.holds();closeSheet();toast('홀딩 신청 완료. 승인 후 적용돼요.');render()});
   if(d.admk){S.admK=d.admk;return render()}
+  if(d.treg!==undefined||d.tedit!==undefined){const ed=d.tedit!==undefined,p=ed?(members.find(x=>x.id===S.mid)||{}).raw||{}:{};
+    return sheet(`<b style="font-size:18px">${ed?esc(p.name)+' 회원권·PT':'담당 회원 등록'}</b>${ed?'':'<p class="mut" style="margin:4px 0 0">등록하면 6자리 가입 코드가 나와요. 회원에게 카톡으로 보내 주세요.</p>'}
+    <div class="fm"><label>이름<input id="rN" maxlength="30" value="${esc(p.name||'')}"></label>${ed?'':'<label>휴대폰 번호 (로그인 아이디)<input id="rP" inputmode="tel" placeholder="010-0000-0000"></label>'}
+    <label>회원권 이름<input id="rPlan" maxlength="40" placeholder="예: 헬스 6개월" value="${esc(p.plan||'')}"></label>
+    <div class="row" style="gap:8px"><label style="flex:1">시작일<input type="date" id="rS" value="${p.start_date||(ed?'':T)}"></label><label style="flex:1">만료일<input type="date" id="rE" value="${p.end_date||''}"></label></div>
+    <div class="row" style="gap:8px"><label style="flex:1">PT 계약 횟수<input type="number" id="rPt" min="0" max="999" value="${p.pt_total??0}"></label><label style="flex:1">남은 횟수<input type="number" id="rPl" min="0" max="999" value="${p.pt_left??0}"></label></div>
+    <label>목표 (선택)<input id="rG" maxlength="60" placeholder="예: 다이어트 · 체지방 -5kg" value="${esc(p.goal||'')}"></label></div>
+    <button class="btn full" id="tregSave" data-ed="${ed?1:''}">${ed?'저장':'등록하고 가입 코드 받기'}</button><button class="btn full ghost" data-close>닫기</button>`)}
+  if(b.id==='tregSave')return act(b,async()=>{const v=id=>($(id)?.value||'').trim(),ed=!!d.ed;
+    const body={name:v('#rN'),plan:v('#rPlan'),start_date:v('#rS'),end_date:v('#rE'),pt_total:+v('#rPt')||0,pt_left:+v('#rPl')||0,goal:v('#rG')};
+    if(!body.name)throw new Error('이름을 넣어주세요');
+    if(ed){await fn('admin',{action:'update',profile_id:S.mid,...body});await loadAll();closeSheet();toast('저장했어요');return render()}
+    const phone=v('#rP');const r=await fn('admin',{action:'create',role:'member',phone,...body});await loadAll();render();codeSheet(body.name,phone,r.code)});
+  if(d.trst!==undefined){const m=members.find(x=>x.id===S.mid);return sheet(`<b style="font-size:18px">${esc(m.name)} 새 가입 코드</b><p>${m.raw.user_id?'회원이 비밀번호를 잊었거나 휴대폰을 잃어버렸을 때 쓰세요. 지금 쓰던 비밀번호는 바로 못 쓰게 되고, 열려 있던 로그인도 모두 끊겨요.':'아직 가입 전이에요. 새 코드를 만들면 예전 코드는 못 써요.'}</p><button class="btn full" id="trstOk">새 코드 만들기</button><button class="btn full ghost" data-close>닫기</button>`)}
+  if(b.id==='trstOk')return act(b,async()=>{const m=members.find(x=>x.id===S.mid);const r=await fn('admin',{action:'reset',profile_id:S.mid});await loadAll();render();codeSheet(m.name,r.phone,r.code)});
   if(d.reg){const tr=d.reg==='trainer',T0=people.filter(p=>p.role==='trainer'&&p.active);
     return sheet(`<b style="font-size:18px">${tr?'트레이너':'회원'} 등록</b><p class="mut" style="margin:4px 0 0">등록하면 6자리 가입 코드가 나와요. 본인에게 직접 알려주세요.</p>
     <div class="fm"><label>이름<input id="rN" maxlength="30"></label><label>휴대폰 번호 (로그인 아이디)<input id="rP" inputmode="tel" placeholder="010-0000-0000"></label>

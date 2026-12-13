@@ -29,14 +29,14 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: 'bad_request' }, 400); }
   // 회원 탈퇴: 로그인한 회원이 비밀번호를 다시 넣으면 계정, 기록, 사진을 모두 지운다.
-  // 트레이너·관리자 계정은 다른 회원 기록과 묶여 있어서 앱에서 못 지우고 카운터에서 처리한다.
+  // 트레이너·관리자 계정은 다른 회원 기록과 묶여 있어서 앱에서 못 지우고 운영사가 처리한다.
   if (body.action === 'delete') {
     const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
     const { data: who } = token ? await admin.auth.getUser(token) : { data: { user: null } };
     if (!who?.user) return json({ error: 'auth', message: '다시 로그인한 뒤 해주세요.' }, 401);
     const { data: prof } = await admin.from('profiles').select('id, role').eq('user_id', who.user.id).maybeSingle();
     if (!prof) return json({ error: 'auth', message: '계정을 찾지 못했어요.' }, 404);
-    if (prof.role !== 'member') return json({ error: 'role', message: '트레이너·관리자 계정은 카운터에 탈퇴를 요청해 주세요.' }, 403);
+    if (prof.role !== 'member') return json({ error: 'role', message: '트레이너·관리자 계정은 운영사에 탈퇴를 요청해 주세요.' }, 403);
     const { data: acc } = await admin.from('accounts').select('phone, login_email').eq('profile_id', prof.id).maybeSingle();
     if (!acc) return json({ error: 'server' }, 500);
     const pw = String(body.password ?? '');
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     await admin.from('login_guard').delete().eq('phone', acc.phone);
     if (acc.login_email) await admin.from('auth_allow').delete().eq('email', acc.login_email);
     const { error: ue } = await admin.auth.admin.deleteUser(who.user.id);
-    if (ue) return json({ error: 'server', message: '기록은 지웠지만 로그인 계정 정리에 실패했어요. 카운터에 알려 주세요.' }, 500);
+    if (ue) return json({ error: 'server', message: '기록은 지웠지만 로그인 계정 정리에 실패했어요. 담당 트레이너에게 알려 주세요.' }, 500);
     return json({ ok: true });
   }
 
@@ -83,8 +83,8 @@ Deno.serve(async (req) => {
     if (bad) return json({ error: 'weak', message: bad });
     const { data, error } = await admin.rpc('svc_check_code', { p_phone: phone, p_code: code });
     if (error) return json({ error: 'server' }, 500);
-    if (data.error === 'expired') return json({ error: 'expired', message: '가입 코드가 만료됐어요(24시간). 카운터에서 새 코드를 받아주세요.' });
-    if (data.error === 'burned') return json({ error: 'burned', message: '코드를 5번 틀려서 무효가 됐어요. 카운터에서 새 코드를 받아주세요.' });
+    if (data.error === 'expired') return json({ error: 'expired', message: '가입 코드가 만료됐어요(24시간). 담당 트레이너에게 새 코드를 받아주세요.' });
+    if (data.error === 'burned') return json({ error: 'burned', message: '코드를 5번 틀려서 무효가 됐어요. 담당 트레이너에게 새 코드를 받아주세요.' });
     if (data.error) return json({ error: 'invalid', message: `번호 또는 가입 코드가 맞지 않아요.${data.left ? ` (${data.left}번 남음)` : ''}` });
 
     let userId = data.user_id as string | null;
