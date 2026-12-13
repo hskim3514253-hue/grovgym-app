@@ -79,7 +79,8 @@ header{background:#111;color:#fff;padding:18px 20px 14px;display:flex;justify-co
 .sbw.sm{font-size:20px}.sbw.sm i{width:17px;height:17px}
 .sbm h3{margin:16px 0 6px;font-size:15px;color:var(--g2)}.sbm .it{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #0001}
 .sbm .it small{display:block;color:#666;font-size:12px}.sbm .pr{text-align:right;white-space:nowrap}.sbm .pr s{color:#999;font-size:12px;display:block}.sbm .pr b{color:var(--tom)}
-.sbm .pk{font-size:11px;background:var(--g);color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+.sbp{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#e7f0e3}.sbp.none{display:grid;place-items:center;color:#3d8a4c99}.sbp.none svg{width:30px;height:30px}.sbp.s{width:44px;height:44px;border-radius:10px}.sbp.s svg{width:22px;height:22px}.sbm .it .nm{flex:1;min-width:0}
+.sbm .pk{white-space:nowrap;display:inline-block;font-size:11px;background:var(--g);color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 .sb-live{height:8px;background:repeating-linear-gradient(90deg,var(--lime) 0 14px,var(--g) 14px 28px);background-size:56px 8px;animation:sbmove 1.2s linear infinite}
 @keyframes sbmove{to{background-position:56px 0}}
 .sb-who{padding:16px;text-align:center}.sb-who .nm{font-size:22px;font-weight:900}.sb-who .clk{font:700 30px/1.2 "Barlow Semi Condensed",sans-serif;letter-spacing:.04em;color:var(--g2);margin:6px 0}
@@ -305,6 +306,9 @@ const SBM=[
  ['단백질 추가','구운 닭다리살 스테이크 200g',5900,''],['단백질 추가','케이준 치킨텐더',4900,''],['단백질 추가','탄.단.지 토핑',4900,''],['단백질 추가','구운 왕새우 5p',5400,''],
  ['단백질 추가','그릴드 훈제오리 200g',4900,''],['단백질 추가','목살 스테이크',6900,''],['단백질 추가','삶은계란 2개',1500,''],['단백질 추가','현미밥 130g',1500,''],['단백질 추가','요거트볼',7500,'수제 그릭 요거트']
 ].map(([c,n,p,d,pick])=>({c,n,p,d,pick:!!pick}));
+// 메뉴 사진: img/saladbob/ 폴더에 넣고 여기 '메뉴 이름':'파일명' 으로 연결. 없으면 기본 그림이 보임.
+const SBIMG={};
+const sbPic=(x,cls='')=>SBIMG[x.n]?`<img class="sbp ${cls}" src="img/saladbob/${encodeURIComponent(SBIMG[x.n])}" alt="${esc(x.n)}" loading="lazy">`:`<div class="sbp ${cls} none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 11c0-3 2-5 4-6M12 11c0-2 1-4 3-5M16 11c0-1.5.8-3 2.5-3.5"/></svg></div>`;
 const won=v=>(Math.round(v/100)*100).toLocaleString()+'원';
 const deals=[
   {id:'d1',brand:'단백질공방',cat:'프로틴',title:'WPI 프로틴 전 제품 20% 할인',code:'GROVE20',c:'#555',icon:'shaker',note:'공식몰 결제 시 코드 입력'},
@@ -772,7 +776,7 @@ perk(){
   <div class="sb"><div class="sb-top"><div><div class="sbw">SALAD<i></i>BOB</div><b style="margin-top:6px">샐러드밥 광주하남점</b><span>GRO.V GYM 제휴 매장 · 샐러드 · 포케 · 샌드위치</span></div></div>
     <div class="sb-mid"><div class="sb-off"><b>10%</b><span>할인</span></div><span class="sb-tag">헬스장 회원 전용</span></div>
     <div class="sb-addr"><a class="sb-map" href="https://map.naver.com/p/search/%EC%83%90%EB%9F%AC%EB%93%9C%EB%B0%A5%20%EA%B4%91%EC%A3%BC%ED%95%98%EB%82%A8%EC%A0%90" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>네이버 지도에서 보기</a><div style="margin-top:6px">결제 전에 쿠폰 화면을 보여주세요</div></div>
-    <div style="padding:0 16px 10px"><div style="font-size:13px;font-weight:700;color:var(--g2);margin-bottom:4px">운동하는 날 추천</div>${SBM.filter(x=>x.pick).map(x=>`<div class="row" style="font-size:14px;padding:3px 0"><span>${esc(x.n)}</span><span><s style="color:#999;font-size:12px">${won(x.p)}</s> <b style="color:var(--tom)">${won(x.p*.9)}</b></span></div>`).join('')}</div>
+    <div style="padding:0 16px 10px"><div style="font-size:13px;font-weight:700;color:var(--g2);margin-bottom:4px">운동하는 날 추천</div>${SBM.filter(x=>x.pick).map(x=>`<div class="row" style="font-size:14px;padding:4px 0;gap:10px">${sbPic(x,'s')}<span style="flex:1;min-width:0;word-break:keep-all">${esc(x.n)}</span><span style="white-space:nowrap"><s style="color:#999;font-size:12px">${won(x.p)}</s> <b style="color:var(--tom)">${won(x.p*.9)}</b></span></div>`).join('')}</div>
     <div class="row" style="gap:8px;padding:0 16px 16px"><button class="btn ghost" data-sbmenu style="flex:1;border-color:var(--g);color:var(--g2)">전체 메뉴</button><button class="sb-btn" data-sb style="flex:2;margin:0;width:auto">쿠폰 보여주기</button></div></div>
   <h2 style="margin-top:6px">다른 혜택 <small class="mut" style="font-size:12px;font-weight:400">(예시)</small></h2>
   <div class="seg" style="margin-bottom:10px">${['전체','프로틴','닭가슴살','편의점'].map(c=>`<button data-cat="${c}" aria-pressed="${S.cat===c}">${c}</button>`).join('')}</div>
@@ -968,7 +972,7 @@ document.addEventListener('click',async e=>{
   if(d.copy){try{await navigator.clipboard.writeText(d.copy);toast(`'${d.copy}' 복사됨. 제휴몰 결제 시 입력하세요.`)}catch(err){toast(`코드: ${d.copy}`)}return}
   if(d.sbmenu!==undefined){const cats=[...new Set(SBM.map(x=>x.c))];
     return sheet(`<div class="sbm"><div class="sbw sm" style="justify-content:center">SALAD<i></i>BOB</div><p class="mut" style="text-align:center;margin:6px 0 0;font-size:13px">광주하남점 메뉴 · 헬스장 회원 10% 할인가</p>
-    ${cats.map(c=>`<h3>${esc(c)}</h3>${SBM.filter(x=>x.c===c).map(x=>`<div class="it"><div>${esc(x.n)}${x.pick?'<span class="pk">추천</span>':''}${x.d?`<small>${esc(x.d)}</small>`:''}</div><div class="pr"><s>${won(x.p)}</s><b>${won(x.p*.9)}</b></div></div>`).join('')}`).join('')}
+    ${cats.map(c=>`<h3>${esc(c)}</h3>${SBM.filter(x=>x.c===c).map(x=>`<div class="it">${sbPic(x)}<div class="nm">${esc(x.n)}${x.pick?'<span class="pk">추천</span>':''}${x.d?`<small>${esc(x.d)}</small>`:''}</div><div class="pr"><s>${won(x.p)}</s><b>${won(x.p*.9)}</b></div></div>`).join('')}`).join('')}
     <p class="mut" style="font-size:12px;margin-top:12px">2026년 12월 13일 네이버 주문 메뉴 기준이에요. 가격은 매장 사정으로 바뀔 수 있어요. 할인가는 100원 단위로 반올림했어요.</p></div>
     <button class="btn full" data-sb style="margin-top:8px">쿠폰 보여주기</button><button class="btn full ghost" data-close>닫기</button>`)}
   if(d.sb!==undefined){const valid=member.end&&member.end>=today;
